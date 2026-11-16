@@ -884,17 +884,13 @@ html,body{overflow-x:hidden}
         <textarea id="r-msg" name="message" placeholder="Your wishes"></textarea>
       </div>
       <div class="error" id="r-error" role="alert"></div>
-      <button class="btn solid" type="submit">Prepare my RSVP</button>
+      <button class="btn solid" type="submit">Send my RSVP</button>
     </form>
 
-    <div class="rsvp-result" id="rsvpResult">
+    <div class="rsvp-result" id="rsvpResult" role="status" aria-live="polite">
       <p id="rsvpSummary"></p>
-      <a class="btn solid" id="waLink" href="#" rel="noopener">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7L4 20z"/></svg>
-        Send on WhatsApp
-      </a>
-      <p class="note">This opens WhatsApp with your reply written out. Tap send there to confirm.</p>
-      <button class="btn" type="button" id="editRsvp">Edit my reply</button>
+      <p class="note" id="rsvpNote">Your reply has been received.</p>
+      <button class="btn" type="button" id="editRsvp">Send another reply</button>
     </div>
   </section>
   <section class="panel contact" aria-labelledby="ct-title">
@@ -1204,25 +1200,32 @@ html,body{overflow-x:hidden}
   form.addEventListener("change", function(){
     guestField.style.display = form.elements["attend"].value === "no" ? "none" : "";
   });
+  var RSVP_URL = "https://script.google.com/macros/s/AKfycbxlTifyVaGdHZ8yA2Wwwk9QaKKfrwWlaVlj6-PQGMaBVWWtYdR5-U68dw1Z5Ork_pe7FA/exec";
+  var sending = false;
   form.addEventListener("submit", function(e){
     e.preventDefault();
+    if (sending) return;
     var name = form.elements["name"].value.trim();
     if (!name){ err.textContent = "Please enter your name so the family knows who is replying."; form.elements["name"].focus(); return; }
     err.textContent = "";
     var yes = form.elements["attend"].value === "yes";
-    var guests = form.elements["guests"].value;
+    var guests = yes ? form.elements["guests"].value : "0";
     var msg = form.elements["message"].value.trim();
-    var text = "Assalamu Alaikum! RSVP for Sajid & Faiza's reception (2 January 2027):\n" +
-      "Name: " + name + "\n" +
-      (yes ? "Attending: Yes, " + guests + (guests === "1" ? " guest" : " guests") : "Attending: No, sadly can't make it") +
-      (msg ? "\nNote: " + msg : "");
-    document.getElementById("rsvpSummary").textContent = yes
-      ? "Thank you, " + name + ". We look forward to celebrating with you (" + guests + (guests === "1" ? " guest" : " guests") + ")."
-      : "Thank you for letting us know, " + name + ". You will be missed.";
-    var wa = document.getElementById("waLink");
-    wa.href = "https://wa.me/" + RSVP_WHATSAPP + "?text=" + encodeURIComponent(text);
-    form.style.display = "none";
-    result.classList.add("show");
+    var btn = form.querySelector('button[type="submit"]'), label = btn.textContent;
+    sending = true; btn.disabled = true; btn.textContent = "Sending…";
+    fetch(RSVP_URL, {
+      method: "POST", mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ name: name, attending: yes ? "Yes" : "No", guests: guests, message: msg })
+    }).then(function(){
+      document.getElementById("rsvpSummary").textContent = yes
+        ? "Thank you, " + name + ". We look forward to celebrating with you (" + guests + (guests === "1" ? " guest" : " guests") + ")."
+        : "Thank you for letting us know, " + name + ". You will be missed.";
+      form.reset(); guestField.style.display = "";
+      form.style.display = "none"; result.classList.add("show");
+    }).catch(function(){
+      err.textContent = "Sorry, your reply couldn't be sent. Please check your internet connection and try again.";
+    }).then(function(){ sending = false; btn.disabled = false; btn.textContent = label; });
   });
   document.getElementById("editRsvp").addEventListener("click", function(){
     result.classList.remove("show"); form.style.display = "";
