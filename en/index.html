@@ -882,8 +882,8 @@ html,body{overflow-x:hidden}
       </div>
       <div class="field" id="guestField">
         <label for="r-guests">Number of guests, including you</label>
-        <select id="r-guests" name="guests">
-          <option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option>
+        <select id="r-guests" name="guests" required aria-required="true">
+          <option value="0" selected>0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option>
         </select>
       </div>
       <div class="field">
@@ -1217,6 +1217,7 @@ html,body{overflow-x:hidden}
     err.textContent = "";
     var yes = form.elements["attend"].value === "yes";
     var guests = yes ? form.elements["guests"].value : "0";
+    if (yes && guests === "0"){ err.textContent = "Please select how many guests are coming, including you."; form.elements["guests"].focus(); return; }
     var msg = form.elements["message"].value.trim();
     var btn = form.querySelector('button[type="submit"]'), label = btn.textContent;
     sending = true; btn.disabled = true; btn.textContent = "Sending…";
